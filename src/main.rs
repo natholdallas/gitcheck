@@ -651,9 +651,6 @@ fn skip_dir(dir: &Path) -> bool {
 }
 
 fn collect_infos(repos: &[PathBuf], opts: &Options) -> Vec<RepoInfo> {
-    if !opts.remote && !opts.fetch {
-        return repos.iter().map(|p| inspect_repo(p, opts)).collect();
-    }
     let next = AtomicUsize::new(0);
     let slots: Mutex<Vec<Option<RepoInfo>>> = Mutex::new((0..repos.len()).map(|_| None).collect());
     let workers = repos.len().min(8);
@@ -685,6 +682,7 @@ fn run_git(repo: &Path, args: &[&str]) -> Result<String, String> {
         .arg(repo)
         .args(args)
         .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_OPTIONAL_LOCKS", "0")
         .output()
         .map_err(|e| e.to_string())?;
     if out.status.success() {
@@ -705,6 +703,7 @@ fn git_ok(repo: &Path, args: &[&str]) -> bool {
         .arg(repo)
         .args(args)
         .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_OPTIONAL_LOCKS", "0")
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false)
